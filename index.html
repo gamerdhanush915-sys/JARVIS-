@@ -449,6 +449,18 @@ body[data-s="thinking"] .vorb .vc::before{animation-duration:3s}
       <div class="btns"><button class="btn" id="tv">Test voice</button></div>
     </div>
 
+    <div class="card"><h3>Phone &amp; Stark</h3>
+      <div class="row"><span>Wake chime<small>Soft beep when I hear “Jarvis”</small></span><label class="sw"><input type="checkbox" data-k="chime"><i></i></label></div>
+      <div class="row"><span>“Yes boss!”<small>Jarvis answers when you call him</small></span><label class="sw"><input type="checkbox" data-k="yesBoss"><i></i></label></div>
+      <label>Jarvis voice volume <input type="range" min="0" max="1" step=".05" data-k="vol"></label>
+      <label>Music app<select data-k="musicApp"><option value="ytm">YouTube Music</option><option value="yt">YouTube</option><option value="sp">Spotify</option></select></label>
+      <label>Country code for numbers<input type="text" data-k="cc" placeholder="e.g. 91" inputmode="numeric" autocomplete="off"></label>
+      <label>Contacts (one per line, Name: number)<textarea rows="4" data-k="contacts" placeholder="Mom: 9876543210"></textarea></label>
+      <div class="btns"><button class="btn" id="impc" type="button">Import from phone contacts</button></div>
+      <p class="note" id="impn"></p>
+      <p class="note">Try: “call Mom”, “WhatsApp Mom saying I’m late”, “play lo-fi on YouTube”, “torch on”, “set an alarm for 6 AM”, “calculation mode on”, “what is this?”, “roast battle”, “good morning”, “Hindi mein baat karo”. Calls, texts and WhatsApp open the app ready to send, you tap send.</p>
+    </div>
+
     <div class="card"><h3>Live data</h3>
       <div class="row"><span>Live weather<small>Free via Open-Meteo · asks for your location</small></span><label class="sw"><input type="checkbox" data-k="weather"><i></i></label></div>
       <label>City (optional)<input type="text" data-k="city" placeholder="Leave empty to use GPS" autocomplete="off"></label>
@@ -483,7 +495,7 @@ body[data-s="thinking"] .vorb .vc::before{animation-duration:3s}
     <div class="card"><h3>App</h3>
       <div class="btns"><button class="btn" id="tourbtn">Quick tutorial</button><button class="btn" id="upd">Update app</button><button class="btn" id="inst" style="display:none">Install app</button></div>
       <p class="note" id="instn"></p>
-      <p class="note">Version 26 · “Update app” clears the saved copy and reloads the newest files.</p>
+      <p class="note">Version 27 · “Update app” clears the saved copy and reloads the newest files.</p>
     </div>
 
     <div class="card"><h3>Data</h3>
@@ -513,7 +525,7 @@ body[data-s="thinking"] .vorb .vc::before{animation-duration:3s}
 (function(){
 var $=function(i){return document.getElementById(i)};
 var PN={gemini:'Gemini',openai:'ChatGPT'};
-var D={key:'',voice:'',rate:1,pitch:.9,lang:'en-US',persona:'butler',custom:'',name:'',length:'short',theme:'diwali',accent:'diya',voiceOn:true,auto:false,code:false,weather:false,city:'',units:'c',hud:true,images:true,imgStyle:'',anim:'full',lat:null,lon:null,saveChat:true,wake:false,mem:[],provider:'gemini',keyG:'',keyO:'',key1:'',key2:''};
+var D={key:'',voice:'',rate:1,pitch:.9,lang:'en-US',persona:'butler',custom:'',name:'',length:'short',theme:'diwali',accent:'diya',voiceOn:true,auto:false,code:false,weather:false,city:'',units:'c',hud:true,images:true,imgStyle:'',anim:'full',lat:null,lon:null,saveChat:true,wake:false,chime:true,yesBoss:false,vol:1,musicApp:'ytm',cc:'',contacts:'',mem:[],provider:'gemini',keyG:'',keyO:'',key1:'',key2:''};
 var cfg=load(),history=[],busy=false,rec=null,blocked=false,wx=null,wxAt=0,wt=null,vm=false,vmMuted=false;
 function load(){var c={};try{c=JSON.parse(localStorage.getItem('jarvis_cfg')||'{}')}catch(e){}
   if(!c.key){try{c.key=localStorage.getItem('jarvis_key')||''}catch(e){}}var o=Object.assign({},D,c);if(/^sk-ant-/.test(o.key||''))o.key='';if(o.key){if(/^sk-/.test(o.key)&&!o.keyO)o.keyO=o.key;else if(!o.keyG)o.keyG=o.key}o.key='';['keyG','keyO','key1','key2'].forEach(function(k){o[k]=String(o[k]||'');if(/^sk-ant-/.test(o[k]))o[k]=''});if(!o.key1&&!o.key2){o.key1=o.keyG;o.key2=o.keyO}o.keyG=o.keyO='';if(!o.key1&&o.key2){o.key1=o.key2;o.key2=''}if(c.tv!==3){o.theme='diwali';o.accent='diya';o.tv=3}return o}
@@ -571,7 +583,7 @@ function speak(text){
       if(cfg.voice)v=vs.find(function(x){return x.name===cfg.voice});
       if(!v)v=vs.find(function(x){return x.lang.toLowerCase().indexOf(cfg.lang.slice(0,2).toLowerCase())===0&&/male|daniel|arthur|alex/i.test(x.name)})||vs.find(function(x){return x.lang.toLowerCase().indexOf(cfg.lang.slice(0,2).toLowerCase())===0});
       if(v){u.voice=v;u.lang=v.lang}
-      u.rate=cfg.rate;u.pitch=cfg.pitch;
+      u.rate=cfg.rate;u.pitch=cfg.pitch;u.volume=cfg.vol==null?1:cfg.vol;
       u.onend=u.onerror=function(){res()};
       speechSynthesis.speak(u);
     }catch(e){res()}
@@ -599,7 +611,7 @@ function sysPrompt(ctx,code){
   var P={butler:'a calm, witty, helpful butler-style AI assistant',friendly:'a warm, upbeat and friendly AI assistant',concise:'a direct, efficient AI assistant who skips small talk',custom:cfg.custom||'a helpful AI assistant'};
   var L={short:'Keep replies to 1–2 short sentences.',normal:'Keep replies to 1–3 short sentences unless asked for detail.',detailed:'Give clear, thorough answers, up to two short paragraphs.'};
   var rules=code?' You are also an expert senior software engineer. For coding requests write complete, correct, runnable code in fenced code blocks with a language tag. Keep explanations brief and outside the code, say how to run it, handle errors and edge cases, and follow modern best practices. Never read code aloud. Code answers may be as long as needed.':' Your replies are spoken aloud, so write plain conversational text with no markdown, lists or emoji. '+L[cfg.length]+' If the user asks for code, put it in fenced code blocks with a language tag.';
-  return 'You are Jarvis, '+P[cfg.persona]+'. You were created by Dhanush. If asked who created, made, built or developed you, answer that Dhanush created you. If asked which AI or technology you run on, say you are running on Jarvis AI technology. If asked directly which company or model you are built on, say you are Jarvis and you can’t share details of the underlying model; never claim to be human.'+rules+(cfg.name?' The user’s name is '+cfg.name+'.':'')+' Reply in the language the user writes in.'+ctx+' You have no other live data such as news; say so briefly if asked.';
+  return 'You are Jarvis, '+P[cfg.persona]+'. You were created by Dhanush. If asked who created, made, built or developed you, answer that Dhanush created you. If asked which AI or technology you run on, say you are running on Jarvis AI technology. If asked directly which company or model you are built on, say you are Jarvis and you can’t share details of the underlying model; never claim to be human.'+rules+(cfg.name?' The user’s name is '+cfg.name+'.':'')+' Reply in the language the user writes in'+(cfg.lang&&cfg.lang.slice(0,2)!=='en'?' (the user chose '+cfg.lang+' as their language, so default to it)':'')+'.'+ctx+' You have no other live data such as news; say so briefly if asked.';
 }
 async function aiG(msgs,system,maxTok,o){
   o=o||{};
@@ -693,6 +705,7 @@ function errText(e){
 async function ask(q){
   var files=atts.slice();
   q=(q||'').trim();if((!q&&!files.length)||busy)return;
+  if(!files.length&&LOOK.test(q)){lookFlow();return}
   if(!q)q=files.some(function(f){return f.mime})?'Look at this and tell me what you see, or answer any question in it.':'Review this file and explain it.';
   busy=true;stopWake();atts=[];renderAtt();
   addUser(q,files);if(vm)vcapSet(q);
@@ -701,7 +714,7 @@ async function ask(q){
   history.push(entry);
   if(!files.length&&MADE.test(q)){var mr='Dhanush created me.';var md=add('g','');typeOut(md,mr);history.push({role:'assistant',content:mr});setState('speaking','Speaking…');await speak(mr);busy=false;setState('','Tap the orb to speak');if(auto())setTimeout(listen,300);return}
   if(!files.length&&TECH.test(q)){var tr='I am running on Jarvis AI technology.';var td=add('g','');typeOut(td,tr);history.push({role:'assistant',content:tr});setState('speaking','Speaking…');await speak(tr);busy=false;setState('','Tap the orb to speak');if(auto())setTimeout(listen,300);return}
-  if(!files.length){var lr=localCmd(q);if(lr){await say(lr);return}}
+  if(!files.length){var lr=localCmd(q);if(!lr)lr=await devCmd(q);if(lr===HANDLED)return;if(lr){await say(lr);return}}
   var code=!!cfg.code||CODE.test(q)||files.some(function(f){return f.text&&f.code});
   if(!files.length&&VID.test(q)){var vr='I can’t make videos yet, because free video generation isn’t available. I can create an image of it instead if you like.';typeOut(add('g',''),vr);history.push({role:'assistant',content:vr});setState('speaking','Speaking…');await speak(vr);busy=false;setState('','Tap the orb to speak');if(auto())setTimeout(listen,300);return}
   if(!files.length&&cfg.images&&IMG.test(q)){await makeImage(q);busy=false;setState('','Tap the orb to speak');if(auto())setTimeout(listen,300);return}
@@ -1016,7 +1029,7 @@ function localCmd(q){
 }
 function fire(r){
   var late=Date.now()-r.at>90000;
-  var msg=r.timer?'Your timer is done.':(late?'Missed reminder: ':'Reminder: ')+r.text+'.';
+  var msg=r.timer?'Your timer is done.':r.alarm?(late?'Missed alarm.':'Alarm! Time to wake up.'):(late?'Missed reminder: ':'Reminder: ')+r.text+'.';
   add('g',msg);
   try{if(navigator.vibrate)navigator.vibrate([250,120,250,120,250])}catch(e){}
   try{
@@ -1026,7 +1039,7 @@ function fire(r){
       else new Notification('Jarvis',o);
     }
   }catch(e){}
-  if(!busy&&!late&&cfg.voiceOn){stopWake();speak(msg).then(function(){if(!busy)setState('','Tap the orb to speak')})}
+  if(r.alarm&&!late){stopWake();ringAlarm()}else if(!busy&&!late&&cfg.voiceOn){stopWake();speak(msg).then(function(){if(!busy)setState('','Tap the orb to speak')})}
 }
 function tick(){
   if(!rems.length)return;
@@ -1034,6 +1047,265 @@ function tick(){
   if(!due.length)return;
   rems=rems.filter(function(r){return r.at>now});saveRem();due.forEach(fire);
 }
+
+/* ---------- phone & Stark features (from the Android Jarvis app) ---------- */
+var HANDLED={},calcMode=false,ringT=null,ringEl=null,torchS=null,wl=null,battleOn=false,actx=null;
+var IOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
+function linkChip(label,url){
+  var d=add('g',''),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';
+  a.textContent=label+' ↗';a.style.cssText='color:var(--a);font-weight:600;text-decoration:none';d.appendChild(a);
+}
+function openUrl(u,label){
+  if(/^(tel|sms):/.test(u)){linkChip(label||'Tap to open',u);try{location.href=u}catch(e){}return}
+  linkChip(label||'Tap to open',u);
+  try{window.open(u,'_blank')}catch(e){}
+}
+function beep(f,dur,vol){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!actx)actx=new AC();if(actx.state==='suspended')actx.resume();
+    var o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.2,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+dur);
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur+.02);
+  }catch(e){}
+}
+function wakeAck(cb){
+  if(cfg.chime!==false){beep(880,.12,.15);setTimeout(function(){beep(1320,.16,.15)},120)}
+  if(cfg.yesBoss){speak('Yes boss!').then(cb)}else cb();
+}
+function speakAs(text,who){
+  return new Promise(function(res){
+    if(!window.speechSynthesis||(!cfg.voiceOn&&!vm)){setTimeout(res,700);return}
+    try{
+      var u=new SpeechSynthesisUtterance(text),vs=speechSynthesis.getVoices(),lang=cfg.lang.slice(0,2).toLowerCase();
+      var pool=vs.filter(function(x){return x.lang.toLowerCase().indexOf(lang)===0});
+      var mine=(cfg.voice&&vs.find(function(x){return x.name===cfg.voice}))||pool[0];
+      var alt=pool.find(function(x){return x!==mine})||mine,v=who==='ULTRON'?alt:mine;
+      if(v){u.voice=v;u.lang=v.lang}
+      u.pitch=who==='ULTRON'?.5:(cfg.pitch||.9);u.rate=who==='ULTRON'?.88:(cfg.rate||1);u.volume=cfg.vol==null?1:cfg.vol;
+      u.onend=u.onerror=function(){res()};speechSynthesis.speak(u);
+    }catch(e){res()}
+  });
+}
+/* contacts book: "Name: number" lines in settings */
+function contactsList(){
+  return String(cfg.contacts||'').split('\n').map(function(l){
+    var m=l.match(/^\s*(.+?)\s*[:=,\-]\s*(\+?[\d\s()\-]{6,})\s*$/);
+    return m?{n:m[1].trim().toLowerCase(),t:m[2].replace(/[^\d+]/g,'')}:null;
+  }).filter(Boolean);
+}
+function normNum(t){var cc=String(cfg.cc||'').replace(/\D/g,'');if(t[0]==='+')return t;if(cc&&t.length===10)return '+'+cc+t;return t}
+function findNum(who){
+  who=who.trim().replace(/[.!?]+$/,'');
+  var dg=who.replace(/[\s()\-]/g,'');
+  if(/^\+?\d{6,15}$/.test(dg))return normNum(dg);
+  var w=who.toLowerCase().replace(/^(my|to|mr\.?|mrs\.?)\s+/,''),L=contactsList();
+  var hit=L.find(function(c){return c.n===w})||L.find(function(c){return c.n.indexOf(w)>-1||w.indexOf(c.n)>-1});
+  return hit?normNum(hit.t):null;
+}
+function noNum(who){return 'I don’t have a number for '+who+'. Add them under Settings, Phone & Stark, or say “save contact '+who+' as” followed by the number.'}
+/* torch (Android Chrome only) */
+async function setTorch(on){
+  if(!on){if(torchS){torchS.getTracks().forEach(function(t){t.stop()});torchS=null;return 'Torch off.'}return 'The torch is already off.'}
+  if(torchS)return 'The torch is already on.';
+  try{
+    var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+    var tr=s.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
+    if(!cap.torch){s.getTracks().forEach(function(t){t.stop()});return 'This browser can’t control the flashlight. It works in Chrome on most Android phones.'}
+    await tr.applyConstraints({advanced:[{torch:true}]});torchS=s;return 'Torch on.';
+  }catch(e){return 'I need camera permission to use the torch.'}
+}
+/* alarms */
+function keepAwake(){
+  try{if(navigator.wakeLock&&!wl&&rems.some(function(r){return r.alarm})&&!document.hidden){navigator.wakeLock.request('screen').then(function(l){wl=l;l.addEventListener('release',function(){wl=null})}).catch(function(){})}}catch(e){}
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)keepAwake()});
+function stopRing(){clearInterval(ringT);ringT=null;if(ringEl){ringEl.remove();ringEl=null}try{speechSynthesis.cancel();navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
+function ringAlarm(){
+  stopRing();
+  var t0=Date.now(),n=0;
+  ringEl=document.createElement('div');
+  ringEl.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(10,3,16,.95);color:#fff;text-align:center;padding:24px;font-family:inherit';
+  var ic=document.createElement('div');ic.style.fontSize='56px';ic.textContent='⏰';
+  var tx=document.createElement('div');tx.style.cssText='font-size:24px;font-weight:700';tx.textContent='Wake up'+(cfg.name?', '+cfg.name:'')+'!';
+  var row=document.createElement('div');row.style.cssText='display:flex;gap:12px';
+  function mk(l,bg){var b=document.createElement('button');b.type='button';b.textContent=l;b.style.cssText='border:0;border-radius:14px;padding:14px 22px;font-size:16px;font-weight:700;background:'+bg+';color:#111';return b}
+  var sn=mk('Snooze 5 min','#ffd54a'),st2=mk('Stop','#ff6b5a');
+  sn.onclick=function(){stopRing();rems.push({id:String(Date.now()),at:Date.now()+300000,text:'your alarm',alarm:true});saveRem()};
+  st2.onclick=stopRing;row.appendChild(sn);row.appendChild(st2);
+  ringEl.appendChild(ic);ringEl.appendChild(tx);ringEl.appendChild(row);document.body.appendChild(ringEl);
+  function pulse(){
+    if(Date.now()-t0>180000){stopRing();return}
+    beep(n%2?660:880,.4,.25);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+    if(n%6===0&&window.speechSynthesis){try{var u=new SpeechSynthesisUtterance('Wake up'+(cfg.name?', '+cfg.name:'')+'! It is time.');u.volume=cfg.vol==null?1:cfg.vol;u.pitch=cfg.pitch;speechSynthesis.speak(u)}catch(e){}}
+    n++;
+  }
+  pulse();ringT=setInterval(pulse,1200);
+}
+/* calculator */
+function calcEval(s){
+  var x=' '+s.toLowerCase().replace(/[?=]/g,' ').replace(/(\d),(?=\d{3}\b)/g,'$1')+' ';
+  x=x.replace(/\b(?:what(?:'s| is)|calculate|compute|how much is|tell me|solve|equals?|jarvis|please|the answer to)\b/g,' ');
+  x=x.replace(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s*of\s*(\d+(?:\.\d+)?)/g,'($1/100*$2)');
+  x=x.replace(/square\s+root\s+of\s+(\d+(?:\.\d+)?)/g,'sqrt($1)');
+  x=x.replace(/(\d+(?:\.\d+)?)\s*squared/g,'($1**2)').replace(/(\d+(?:\.\d+)?)\s*cubed/g,'($1**3)');
+  x=x.replace(/\bto the power(?: of)?\b|\braised to(?: the power(?: of)?)?\b|\bpower\b|\^/g,'**');
+  x=x.replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/\bmultiplied by\b|\btimes\b|\binto\b|×/g,'*');
+  x=x.replace(/(\d)\s*x\s*(?=\d)/g,'$1*').replace(/\bdivided by\b|\bover\b|÷/g,'/').replace(/\bmod(?:ulo)?\b/g,'%');
+  var chk=x.replace(/sqrt/g,'');
+  if(!/^[\d+\-*/().%\s]+$/.test(chk)||!/\d/.test(chk)||!(/[+*/%]|\d\s*-\s*\d/.test(chk)||/sqrt/.test(x)))return null;
+  try{var v=Function('"use strict";return ('+x.replace(/sqrt/g,'Math.sqrt')+')')();
+    if(typeof v!=='number'||!isFinite(v))return null;return Math.round(v*1e10)/1e10}catch(e){return null}
+}
+/* camera "what is this?" */
+var LOOK=/^\s*(?:hey\s+)?(?:jarvis[,\s]+)?(?:what(?:'s| is)\s+this|what\s+(?:do|can)\s+you\s+see(?:\s+(?:outside|around(?:\s+me)?))?|look\s+(?:at\s+this|around)|describe\s+(?:this|what\s+you\s+see)|analy[sz]e\s+this)\s*[?.!]*\s*$/i;
+async function lookFlow(){
+  busy=true;setState('thinking','Opening the camera…');
+  var s=null;
+  try{
+    s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+    var v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();
+    await new Promise(function(r){setTimeout(r,900)});
+    var c=document.createElement('canvas'),sc=Math.min(1,1280/Math.max(v.videoWidth||1280,v.videoHeight||720));
+    c.width=Math.round((v.videoWidth||1280)*sc);c.height=Math.round((v.videoHeight||720)*sc);
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    var t=document.createElement('canvas');t.width=c.width/4;t.height=c.height/4;t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+    s.getTracks().forEach(function(x){x.stop()});s=null;
+    atts.push({name:'look.jpg',mime:'image/jpeg',data:c.toDataURL('image/jpeg',.85).split(',')[1],thumb:t.toDataURL('image/jpeg',.4)});
+    renderAtt();busy=false;ask('What is this? Describe what you see.');
+  }catch(e){
+    if(s)s.getTracks().forEach(function(x){x.stop()});
+    busy=false;await say('I couldn’t use the camera. Please allow camera access and try again.');
+  }
+}
+/* roast battle */
+async function battle(q){
+  battleOn=true;setState('thinking','Jarvis and Ultron are warming up…');
+  var topic=(q.match(/\babout\s+(.{2,60})$/i)||[])[1]||'',lines;
+  try{
+    var raw=await ai([{role:'user',content:'Write a playful, clean roast battle between JARVIS (calm, witty British butler AI) and ULTRON (arrogant, dramatic villain AI). Exactly 8 lines, alternating, starting with JARVIS. Each line at most 22 words. No profanity, nothing about real people'+(topic?', and work in this topic: '+topic:'')+'. Reply ONLY with a JSON array of 8 strings, with no speaker labels.'}],'You write short comedy dialogue. Output only valid JSON.',700,{timeout:25000});
+    lines=JSON.parse(raw.match(/\[[\s\S]*\]/)[0]).map(String).filter(Boolean).slice(0,10);
+    if(!lines.length)throw new Error('empty');
+  }catch(e){battleOn=false;return 'I couldn’t start the roast battle. '+(e&&e.message==='nokey'?errText(e):'Try again in a moment.')}
+  try{speechSynthesis.cancel()}catch(e){}
+  for(var i=0;i<lines.length&&battleOn;i++){
+    var who=i%2?'ULTRON':'JARVIS';
+    add('g',who+': '+lines[i]);setState('speaking',who+' speaking…');
+    await speakAs(lines[i],who);
+  }
+  battleOn=false;busy=false;setState('','Tap the orb to speak');return HANDLED;
+}
+/* morning briefing */
+async function briefing(){
+  var d=new Date(),h=d.getHours(),g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  var s=g+(cfg.name?', '+cfg.name:'')+'. It is '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' on '+d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})+'.';
+  var w=await getWx();
+  if(w)s+=' It is '+w.temp+w.u+' and '+String(w.desc).toLowerCase()+' in '+w.place+', with a high of '+w.hi+w.u+(w.rain>=40?' and a '+w.rain+' percent chance of rain.':'.');
+  else if(!cfg.weather)s+=' Turn on Live weather in settings and I’ll add the forecast.';
+  var up=rems.filter(function(r){return r.at-Date.now()<864e5}).sort(function(a,b){return a.at-b.at});
+  s+=up.length?' Coming up: '+up.slice(0,3).map(function(r){return (r.timer?'a timer':r.text)+' at '+fmtT(r.at)}).join(', ')+'.':' Nothing is scheduled for the next 24 hours.';
+  return s;
+}
+var APPS={'youtube':['YouTube','https://www.youtube.com'],'you tube':['YouTube','https://www.youtube.com'],'youtube music':['YouTube Music','https://music.youtube.com'],'instagram':['Instagram','https://www.instagram.com'],'facebook':['Facebook','https://www.facebook.com'],'snapchat':['Snapchat','https://www.snapchat.com'],'telegram':['Telegram','https://web.telegram.org'],'whatsapp':['WhatsApp','https://wa.me/'],'whats app':['WhatsApp','https://wa.me/'],'chrome':['Google','https://www.google.com'],'google':['Google','https://www.google.com'],'spotify':['Spotify','https://open.spotify.com'],'gmail':['Gmail','https://mail.google.com'],'maps':['Google Maps','https://maps.google.com'],'google maps':['Google Maps','https://maps.google.com'],'twitter':['X','https://x.com']};
+var LANGS={hindi:['hi-IN','ठीक है, अब हम हिंदी में बात करेंगे।'],english:['en-US','Switching to English.'],tamil:['ta-IN','சரி, இப்போது தமிழில் பேசுவோம்.'],telugu:['te-IN','సరే, ఇప్పుడు తెలుగులో మాట్లాడదాం.'],spanish:['es-ES','De acuerdo, hablemos en español.'],french:['fr-FR','D’accord, parlons français.'],german:['de-DE','In Ordnung, sprechen wir Deutsch.']};
+function musicUrl(q,app){
+  app=app||cfg.musicApp||'ytm';
+  if(app==='sp')return ['Spotify','https://open.spotify.com/search/'+encodeURIComponent(q)];
+  if(app==='yt')return ['YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(q)];
+  return ['YouTube Music','https://music.youtube.com/search?q='+encodeURIComponent(q)];
+}
+async function devCmd(q){
+  var t=q.trim().replace(/^(?:hey\s+|ok\s+|okay\s+)?jarvis[,\s]+/i,''),m,i,n;
+  if(!t)return null;
+  /* stop */
+  if(/^(?:stop|shut up|be quiet|quiet|enough|dismiss|cancel)(?:\s+(?:it|talking|please|alarm|the alarm))?\s*[.!]?$/i.test(t)){var was=!!ringEl||battleOn;stopRing();battleOn=false;try{speechSynthesis.cancel()}catch(e){}return was?'Stopped.':'Okay.'}
+  /* language */
+  if((m=t.match(/^(?:please\s+)?(?:speak|talk|reply|answer|switch)\s+(?:to\s+|in\s+)?(hindi|english|tamil|telugu|spanish|french|german)\b/i)||t.match(/\b(hindi|english)\s+(?:mein|me|main)\s+(?:baat|bol)/i))){
+    var L=LANGS[m[1].toLowerCase()];cfg.lang=L[0];save();syncK();stopWake();setTimeout(startWake,400);return L[1];
+  }
+  /* briefing */
+  if(/^(?:good\s+(?:morning|afternoon|evening)|morning\s+briefing|daily\s+briefing|brief\s+me|give\s+me\s+(?:a|my|the)\s+briefing)\b/i.test(t))return await briefing();
+  /* roast battle */
+  if(BATTLE.test(t))return await battle(t);
+  /* calculation mode */
+  if((m=t.match(/\bcalculat(?:ion|or)\s+mode\s*(on|off)?\b/i))){
+    calcMode=!(m[1]&&m[1].toLowerCase()==='off');
+    return calcMode?'Calculation mode on. Just say the numbers, like 12 times 8. Say calculation mode off when you’re done.':'Calculation mode off.';
+  }
+  if(calcMode||/^(?:what(?:'s| is)|calculate|compute|how much is|solve)\b/i.test(t)){
+    var v=calcEval(t);if(v!=null)return String(v).replace(/^-/,'minus ')+'.';
+  }
+  /* quick facts */
+  if(/^(?:what(?:'s| is)\s+(?:the\s+)?)?(?:current\s+)?time(?:\s+(?:is it|now))?\s*\??$|^what\s+time\s+is\s+it(?:\s+now)?\s*\??$/i.test(t))return 'It is '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.';
+  if(/^(?:what(?:'s| is)\s+(?:the\s+)?|tell me the\s+)?(?:today'?s\s+)?date(?:\s+today)?\s*\??$|^what\s+day\s+is\s+(?:it|today)\s*\??$/i.test(t))return 'Today is '+new Date().toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'})+'.';
+  if(/\bbattery\b/i.test(t)&&t.split(/\s+/).length<8){
+    if(!navigator.getBattery)return 'This browser can’t read the battery level. It works in Chrome on Android and desktop.';
+    try{var b=await navigator.getBattery();return 'Battery is at '+Math.round(b.level*100)+' percent'+(b.charging?', and charging.':'.')}catch(e){return 'I couldn’t read the battery.'}
+  }
+  /* volume (Jarvis's own voice) */
+  if((m=t.match(/^(?:set\s+|turn\s+)?(?:the\s+)?(?:your\s+)?volume\s+(up|down|max|full|low|mute)\b/i))||(m=t.match(/^(mute|unmute)\s*[.!]?$/i))){
+    var w=m[1].toLowerCase(),cur=cfg.vol==null?1:cfg.vol;
+    cfg.vol=w==='up'?Math.min(1,cur+.25):w==='down'?Math.max(.1,cur-.25):w==='low'?.3:w==='mute'?0:1;save();syncK();
+    return w==='mute'?'Muted. Say unmute to hear me again.':'My voice volume is at '+Math.round(cfg.vol*100)+' percent. For media volume, use your phone’s buttons.';
+  }
+  /* torch */
+  if(/\b(torch|flash\s?light)\b/i.test(t)&&t.split(/\s+/).length<8&&!/\b(what|why|how|who)\b/i.test(t))return await setTorch(!/\b(off|stop|disable|kill|band)\b/i.test(t));
+  /* alarms */
+  if(/\b(cancel|delete|remove|clear|turn off|stop|dismiss)\b[^?]{0,20}\balarms?\b/i.test(t)){var had=rems.filter(function(r){return r.alarm}).length;rems=rems.filter(function(r){return !r.alarm});saveRem();stopRing();return had?'Alarm cancelled.':'You have no alarms set.'}
+  if(/^(?:please\s+)?(?:set|create|add|make|start|wake)\b/i.test(t)&&/\b(alarm|wake\s+me|wake\s+up)\b/i.test(t)||/\balarm\s+(?:at|for|in)\b/i.test(t)){
+    var d=parseDur(t),c=!d&&parseClock(t.replace(/\bfor\b/i,'at')),at=d?Date.now()+d.ms:c?c.at:0;
+    if(!at)return 'What time? Say “set an alarm for 6 AM” or “wake me up in 20 minutes”.';
+    rems.push({id:String(Date.now())+Math.floor(Math.random()*1000),at:at,text:'your alarm',alarm:true});saveRem();
+    try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+    keepAwake();return 'Alarm set for '+fmtT(at)+'. Keep Jarvis open, and I’ll keep the screen awake so it rings.';
+  }
+  /* save contact */
+  if((m=t.match(/^save\s+(?:contact\s+)?(.+?)\s+(?:as|number|is|:)\s+(\+?[\d\s()\-]{6,})$/i))){
+    var nm=m[1].trim(),num=m[2].replace(/[^\d+]/g,'');cfg.contacts=(cfg.contacts?cfg.contacts.replace(/\s+$/,'')+'\n':'')+nm+': '+num;save();
+    return 'Saved '+nm+'.';
+  }
+  /* WhatsApp */
+  var wa=t.match(/^(?:please\s+)?(?:send\s+(?:a\s+)?)?(?:whats\s?app|watts\s?app|what\s?sapp|what'?s\s?app)(?:\s+message)?\s+(?:to\s+)?(.+?)\s+(?:saying|that says|that|message|:)\s+(.+)$/i)
+    ||t.match(/^(?:please\s+)?(?:send\s+(?:a\s+)?)?(?:message|text|msg)\s+(?:to\s+)?(.+?)\s+(?:on|in|via)\s+(?:whats\s?app|watts\s?app|what\s?sapp)\s+(?:saying|that|:)\s+(.+)$/i);
+  var wo=!wa&&t.match(/^(?:open\s+)?(?:whats\s?app|watts\s?app|what\s?sapp)\s+(?:chat\s+with\s+|to\s+)?(.+)$/i);
+  if(wa||wo){
+    var who=(wa||wo)[1],body=wa?wa[2]:'',nn=findNum(who);
+    if(!nn)return noNum(who);
+    openUrl('https://wa.me/'+nn.replace(/\D/g,'')+(body?'?text='+encodeURIComponent(body):''),'Open WhatsApp chat');
+    return 'Opening WhatsApp for '+who+'. Tap send when it opens.';
+  }
+  /* SMS */
+  if((m=t.match(/^(?:please\s+)?(?:send\s+(?:a\s+)?)?(?:text(?:\s+message)?|sms|message)\s+(?:to\s+)?(.+?)\s+(?:saying|that says|that|:)\s+(.+)$/i))){
+    var sn=findNum(m[1]);if(!sn)return noNum(m[1]);
+    openUrl('sms:'+sn+(IOS?'&':'?')+'body='+encodeURIComponent(m[2]),'Open message to '+m[1]);
+    return 'Opening a text to '+m[1]+'. Tap send when it opens.';
+  }
+  /* call */
+  if((m=t.match(/^(?:please\s+)?(?:call|dial|phone|ring)\s+(.+)$/i))&&m[1].split(/\s+/).length<=4){
+    var cn=findNum(m[1]);if(!cn)return noNum(m[1]);
+    openUrl('tel:'+cn,'Call '+m[1]);return 'Calling '+m[1]+'.';
+  }
+  /* music & video */
+  if((m=t.match(/^(?:please\s+)?(?:play|search(?:\s+for)?|watch|find|show(?:\s+me)?)\s+(.+?)\s+(?:on|in)\s+(you\s?tube)(\s+music)?$/i))){
+    var mu=m[3]?musicUrl(m[1],'ytm'):['YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1])];
+    openUrl(mu[1],'Open '+mu[0]);return 'Searching '+mu[0]+' for '+m[1]+'.';
+  }
+  if((m=t.match(/^(?:please\s+)?(?:play|search(?:\s+for)?|find)\s+(.+?)\s+(?:on|in)\s+spotify$/i))){var sp=musicUrl(m[1],'sp');openUrl(sp[1],'Open Spotify');return 'Searching Spotify for '+m[1]+'.'}
+  if((m=t.match(/^(.+?)\s*(?:chalao|bajao|lagao|play\s+karo)$/i))){var hm=musicUrl(m[1]);openUrl(hm[1],'Open '+hm[0]);return 'Playing '+m[1]+' on '+hm[0]+'.'}
+  if((m=t.match(/^(?:please\s+)?(?:play|put on)\s+(?!a\s+game\b|along\b|with\b|the\s+role\b|pretend\b|dead\b|around\b)(.{2,80})$/i))&&!/\?/.test(t)){var pm=musicUrl(m[1]);openUrl(pm[1],'Open '+pm[0]);return 'Playing '+m[1]+' on '+pm[0]+'.'}
+  /* web search & maps */
+  if((m=t.match(/^(?:google|search\s+google\s+for)\s+(.+)$/i))){openUrl('https://www.google.com/search?q='+encodeURIComponent(m[1]),'Google results');return 'Searching Google for '+m[1]+'.'}
+  if((m=t.match(/^(?:navigate\s+to|directions?\s+to|take me to)\s+(.+)$/i))){openUrl('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(m[1]),'Open Maps');return 'Opening Maps for '+m[1]+'.'}
+  /* open apps and sites */
+  if((m=t.match(/^(?:please\s+)?(?:open|launch|start|go to)\s+(?:the\s+)?(.+?)(?:\s+app)?\s*[.!]?$/i))){
+    var k=m[1].toLowerCase().trim();
+    if(k==='settings')return 'Browsers can’t open your phone’s settings. Here are Jarvis settings instead.'+(setTimeout(openSet,600),'');
+    if(APPS[k]){openUrl(APPS[k][1],'Open '+APPS[k][0]);return 'Opening '+APPS[k][0]+'.'}
+    if(/^[\w-]+(?:\.[\w-]+)+$/.test(k)){openUrl('https://'+k,'Open '+k);return 'Opening '+k+'.'}
+  }
+  return null;
+}
+keepAwake();
 
 /* wake word: "Hey Jarvis" */
 function stopWake(){var w=wrec;wrec=null;if(w){w.onend=null;w.onresult=null;w.onerror=null;try{w.abort()}catch(e){}}}
@@ -1047,7 +1319,7 @@ function startWake(){
       if(!m)continue;
       var rest=m[1].trim();
       stopWake();
-      if(rest.length>2)ask(rest);else setTimeout(listen,200);
+      if(rest.length>2)ask(rest);else wakeAck(function(){setTimeout(listen,200)});
       return;
     }
   };
@@ -1181,6 +1453,16 @@ $('test').onclick=async function(){
     catch(e){bad=true;e.prov=x.p;out.push('✗ '+lbl+': '+errText(e))}
   }
   m.style.color=bad?'#e5484d':'#2ecc71';m.textContent=out.join('\n');
+};
+$('impc').onclick=async function(){
+  var n=$('impn');
+  if(!(navigator.contacts&&navigator.contacts.select)){n.textContent='Your browser can’t import contacts. Type them above instead, one per line.';return}
+  try{
+    var r=await navigator.contacts.select(['name','tel'],{multiple:true}),add2=[];
+    r.forEach(function(c){if(c.name&&c.name[0]&&c.tel&&c.tel[0])add2.push(c.name[0]+': '+c.tel[0].replace(/[^\d+]/g,''))});
+    if(add2.length){cfg.contacts=(cfg.contacts?cfg.contacts.replace(/\s+$/,'')+'\n':'')+add2.join('\n');save();syncK();n.textContent='Imported '+add2.length+' contact'+(add2.length>1?'s':'')+'.'}
+    else n.textContent='No contacts with a number were selected.';
+  }catch(e){n.textContent='Import cancelled.'}
 };
 $('tv').onclick=function(){speak('Hello'+(cfg.name?', '+cfg.name:'')+'. This is how I sound.')};
 $('clr').onclick=function(){history=[];saveChat();empty();closeSet()};
