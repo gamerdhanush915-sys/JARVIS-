@@ -479,7 +479,7 @@ html[data-theme="bday"] #sparks i:nth-child(4n){background:#8dff9a}
     <div class="card"><h3>Voice</h3>
       <div class="row"><span>Spoken replies<small>Jarvis talks back</small></span><label class="sw"><input type="checkbox" data-k="voiceOn"><i></i></label></div>
       <div class="row"><span>Live chat<small>Hands-free: listens again after each reply</small></span><label class="sw"><input type="checkbox" data-k="auto"><i></i></label></div>
-      <div class="row"><span>Mic off in background<small>Mic stops when the app is minimised or the screen is off. Jarvis still answers (voice and notification)</small></span><label class="sw"><input type="checkbox" data-k="bgOff"><i></i></label></div>
+      <div class="row"><span>Mic off in background<small>Off = “Hey Jarvis” keeps listening in background (if your browser allows). On = mic stops when minimised. Jarvis answers either way</small></span><label class="sw"><input type="checkbox" data-k="bgMicOff"><i></i></label></div>
       <div class="row"><span>Wake word<small>Say “Hey Jarvis” (experimental, mic stays on while app is open)</small></span><label class="sw"><input type="checkbox" data-k="wake"><i></i></label></div>
       <label>Voice<select id="voice" data-k="voice"><option value="">Auto</option></select></label>
       <label>Speed <input type="range" min=".7" max="1.4" step=".05" data-k="rate"></label>
@@ -589,7 +589,7 @@ html[data-theme="bday"] #sparks i:nth-child(4n){background:#8dff9a}
 (function(){
 var $=function(i){return document.getElementById(i)};
 var PN={gemini:'Gemini',openai:'ChatGPT'};
-var D={key:'',voice:'',rate:1,pitch:.9,lang:'en-US',persona:'butler',custom:'',name:'',length:'short',theme:'diwali',accent:'diya',voiceOn:true,auto:false,code:false,weather:false,city:'',units:'c',hud:true,images:true,imgStyle:'',anim:'full',lat:null,lon:null,saveChat:true,wake:false,bgOff:true,mem:[],provider:'gemini',keyG:'',keyO:'',key1:'',key2:'',tvOn:false,tvurl:'http://127.0.0.1:8765',bname:'Dad',bdate:'2026-11-14',bdayAuto:true,actOn:true,cc:'91',contactsTxt:''};
+var D={key:'',voice:'',rate:1,pitch:.9,lang:'en-US',persona:'butler',custom:'',name:'',length:'short',theme:'diwali',accent:'diya',voiceOn:true,auto:false,code:false,weather:false,city:'',units:'c',hud:true,images:true,imgStyle:'',anim:'full',lat:null,lon:null,saveChat:true,wake:false,bgMicOff:false,mem:[],provider:'gemini',keyG:'',keyO:'',key1:'',key2:'',tvOn:false,tvurl:'http://127.0.0.1:8765',bname:'Dad',bdate:'2026-11-14',bdayAuto:true,actOn:true,cc:'91',contactsTxt:''};
 var cfg=load(),history=[],busy=false,rec=null,blocked=false,wx=null,wxAt=0,wt=null,vm=false,vmMuted=false;
 function load(){var c={};try{c=JSON.parse(localStorage.getItem('jarvis_cfg')||'{}')}catch(e){}
   if(!c.key){try{c.key=localStorage.getItem('jarvis_key')||''}catch(e){}}var o=Object.assign({},D,c);if(/^sk-ant-/.test(o.key||''))o.key='';if(o.key){if(/^sk-/.test(o.key)&&!o.keyO)o.keyO=o.key;else if(!o.keyG)o.keyG=o.key}o.key='';['keyG','keyO','key1','key2'].forEach(function(k){o[k]=String(o[k]||'');if(/^sk-ant-/.test(o[k]))o[k]=''});if(!o.key1&&!o.key2){o.key1=o.keyG;o.key2=o.keyO}o.keyG=o.keyO='';if(!o.key1&&o.key2){o.key1=o.key2;o.key2=''}if(c.tv!==4){o.theme='bday';o.accent='party';o.tv=4}return o}
@@ -649,12 +649,13 @@ function speak(text){
       if(!v)v=vs.find(function(x){return x.lang.toLowerCase().indexOf(cfg.lang.slice(0,2).toLowerCase())===0&&/male|daniel|arthur|alex/i.test(x.name)})||vs.find(function(x){return x.lang.toLowerCase().indexOf(cfg.lang.slice(0,2).toLowerCase())===0});
       if(v){u.voice=v;u.lang=v.lang}
       u.rate=cfg.rate;u.pitch=cfg.pitch;
-      u.onend=u.onerror=function(){res()};
+      var fin=false,fn=function(){if(fin)return;fin=true;clearTimeout(sf);res()},sf=setTimeout(fn,Math.max(5000,text.length*95));
+      u.onend=u.onerror=fn;
       speechSynthesis.speak(u);
     }catch(e){res()}
   });
 }
-function bgQuiet(){return !!cfg.bgOff&&document.hidden}
+function bgQuiet(){return !!cfg.bgMicOff&&document.hidden}
 function bgNote(t){try{if(!document.hidden||!('Notification' in window)||Notification.permission!=='granted')return;var m=String(t).replace(/[*_#`>]/g,'').slice(0,300),o={body:m,icon:'icon-192.png',tag:'jarvis-reply',renotify:true};
   if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(function(r){r.showNotification('Jarvis',o)}).catch(function(){new Notification('Jarvis',o)});else new Notification('Jarvis',o)}catch(e){}}
 function listen(){
@@ -775,6 +776,7 @@ async function ask(q){
   q=(q||'').trim();if((!q&&!files.length)||busy)return;
   if(!q)q=files.some(function(f){return f.mime})?'Look at this and tell me what you see, or answer any question in it.':'Review this file and explain it.';
   busy=true;stopWake();atts=[];renderAtt();
+  try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
   addUser(q,files);if(vm)vcapSet(q);
   var content=q;files.forEach(function(f){if(f.text)content+='\n\nFile '+f.name+':\n```\n'+f.text.slice(0,40000)+'\n```'});
   var entry={role:'user',content:content,files:files.filter(function(f){return f.data}).map(function(f){return {mime:f.mime,data:f.data}})};
@@ -836,7 +838,7 @@ async function liveCtx(){
   var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
   var s=' Live clock: '+new Date().toLocaleString([], {dateStyle:'full',timeStyle:'medium'})+(tz?' ('+tz+')':'')+'.';
   if(cfg.weather){
-    var w=await getWx();
+    var w=await Promise.race([getWx(),new Promise(function(r){setTimeout(function(){r(null)},document.hidden?2500:12000)})]);
     if(w)s+=' Live weather for '+w.place+': '+w.temp+w.u+' (feels like '+w.feels+w.u+'), '+w.desc+', humidity '+w.hum+'%, wind '+w.wind+' '+w.ws+'; today high '+w.hi+w.u+', low '+w.lo+w.u+', rain chance '+w.rain+'%. Use this when asked about weather.';
     else s+=' Live weather is turned on but unavailable right now (location permission or network); say so if asked about weather.';
   }else s+=' You have no weather data; if asked, say the user can turn on Live weather in settings.';
@@ -871,9 +873,9 @@ async function makeImage(q){
   setState('speaking','Speaking…');await speak(msg);
 }
 function typeOut(d,text){
-  if(cfg.anim==='off'||text.length>700){d.textContent=text;return}
+  if(cfg.anim==='off'||text.length>700||document.hidden){d.textContent=text;return}
   var i=0,n=Math.max(1,Math.ceil(text.length/80));
-  (function step(){i=Math.min(text.length,i+n);d.textContent=text.slice(0,i);log.scrollTop=log.scrollHeight;if(i<text.length)requestAnimationFrame(step)})();
+  (function step(){i=Math.min(text.length,i+n);d.textContent=text.slice(0,i);log.scrollTop=log.scrollHeight;if(i<text.length){if(document.hidden)d.textContent=text;else requestAnimationFrame(step)}})();
 }
 function liveUi(){var b=$('live');b.classList.toggle('on',!!cfg.auto);b.textContent=cfg.auto?'● Live chat on':'○ Live chat off'}
 $('live').onclick=function(){
@@ -1121,7 +1123,7 @@ function tick(){
 /* wake word: "Hey Jarvis" */
 function stopWake(){var w=wrec;wrec=null;if(w){w.onend=null;w.onresult=null;w.onerror=null;try{w.abort()}catch(e){}}}
 function startWake(){
-  if(!cfg.wake||!SR||wrec||rec||busy||cfg.auto||vm||blocked||wakeBlocked||document.hidden||$('settings').classList.contains('open'))return;
+  if(!cfg.wake||!SR||wrec||rec||busy||cfg.auto||vm||blocked||wakeBlocked||(document.hidden&&cfg.bgMicOff)||$('settings').classList.contains('open'))return;
   var w=new SR();wrec=w;w.lang=cfg.lang;w.continuous=true;w.interimResults=true;
   w.onresult=function(ev){
     for(var i=ev.resultIndex;i<ev.results.length;i++){
@@ -1437,6 +1439,7 @@ document.querySelectorAll('[data-k]').forEach(function(el){
     if(k==='persona')$('cw').style.display=v==='custom'?'flex':'none';
     if(k==='theme'||k==='anim')applyTheme();if(k==='auto')liveUi();pill();hud();
     if(k==='saveChat'){if(v)saveChat();else{try{localStorage.removeItem('jarvis_chat')}catch(e){}}}
+    if(k==='bgMicOff'){if(!v)startWake();else if(document.hidden)stopWake()}
     if(k==='wake'){if(v){blocked=false;wakeBlocked=false;startWake()}else stopWake();if(!busy&&!rec)setState('','Tap the orb to speak')}
     if(k==='weather'||k==='city'||k==='units'){if(k==='weather')cfg.lat=null;wx=null;wxAt=0;save();clearTimeout(wt);wt=setTimeout(function(){if(cfg.weather)getWx(true).then(hud)},k==='city'?900:50)}
   });
@@ -1508,8 +1511,8 @@ applyTheme();pill();empty();restoreChat();if(!cfg.toured){cfg.toured=true;save()
 liveUi();hud();setInterval(hud,15000);
 setInterval(saveChat,3000);setInterval(tick,1000);
 document.addEventListener('visibilitychange',function(){saveChat();
-  if(document.hidden){stopWake();if(cfg.bgOff){killRec();if(!busy)setState('','Tap the orb to speak')}}
-  else{tick();if(cfg.bgOff&&!busy&&!rec&&auto()&&!blocked&&!$('settings').classList.contains('open'))setTimeout(listen,400);else startWake()}});
+  if(document.hidden){if(cfg.bgMicOff)stopWake();if(cfg.bgMicOff){killRec();if(!busy)setState('','Tap the orb to speak')}}
+  else{tick();if(cfg.bgMicOff&&!busy&&!rec&&auto()&&!blocked&&!$('settings').classList.contains('open'))setTimeout(listen,400);else startWake()}});
 window.addEventListener('pagehide',saveChat);
 instUi();startWake();
 if(cfg.weather&&(cfg.lat!=null||cfg.city.trim()))getWx().then(hud);
