@@ -479,6 +479,7 @@ html[data-theme="bday"] #sparks i:nth-child(4n){background:#8dff9a}
     <div class="card"><h3>Voice</h3>
       <div class="row"><span>Spoken replies<small>Jarvis talks back</small></span><label class="sw"><input type="checkbox" data-k="voiceOn"><i></i></label></div>
       <div class="row"><span>Live chat<small>Hands-free: listens again after each reply</small></span><label class="sw"><input type="checkbox" data-k="auto"><i></i></label></div>
+      <div class="row"><span>Mic off in background<small>Mic stops when the app is minimised or the screen is off. Jarvis still answers (voice and notification)</small></span><label class="sw"><input type="checkbox" data-k="bgOff"><i></i></label></div>
       <div class="row"><span>Wake word<small>Say “Hey Jarvis” (experimental, mic stays on while app is open)</small></span><label class="sw"><input type="checkbox" data-k="wake"><i></i></label></div>
       <label>Voice<select id="voice" data-k="voice"><option value="">Auto</option></select></label>
       <label>Speed <input type="range" min=".7" max="1.4" step=".05" data-k="rate"></label>
@@ -588,7 +589,7 @@ html[data-theme="bday"] #sparks i:nth-child(4n){background:#8dff9a}
 (function(){
 var $=function(i){return document.getElementById(i)};
 var PN={gemini:'Gemini',openai:'ChatGPT'};
-var D={key:'',voice:'',rate:1,pitch:.9,lang:'en-US',persona:'butler',custom:'',name:'',length:'short',theme:'diwali',accent:'diya',voiceOn:true,auto:false,code:false,weather:false,city:'',units:'c',hud:true,images:true,imgStyle:'',anim:'full',lat:null,lon:null,saveChat:true,wake:false,mem:[],provider:'gemini',keyG:'',keyO:'',key1:'',key2:'',tvOn:false,tvurl:'http://127.0.0.1:8765',bname:'Dad',bdate:'2026-11-14',bdayAuto:true,actOn:true,cc:'91',contactsTxt:''};
+var D={key:'',voice:'',rate:1,pitch:.9,lang:'en-US',persona:'butler',custom:'',name:'',length:'short',theme:'diwali',accent:'diya',voiceOn:true,auto:false,code:false,weather:false,city:'',units:'c',hud:true,images:true,imgStyle:'',anim:'full',lat:null,lon:null,saveChat:true,wake:false,bgOff:true,mem:[],provider:'gemini',keyG:'',keyO:'',key1:'',key2:'',tvOn:false,tvurl:'http://127.0.0.1:8765',bname:'Dad',bdate:'2026-11-14',bdayAuto:true,actOn:true,cc:'91',contactsTxt:''};
 var cfg=load(),history=[],busy=false,rec=null,blocked=false,wx=null,wxAt=0,wt=null,vm=false,vmMuted=false;
 function load(){var c={};try{c=JSON.parse(localStorage.getItem('jarvis_cfg')||'{}')}catch(e){}
   if(!c.key){try{c.key=localStorage.getItem('jarvis_key')||''}catch(e){}}var o=Object.assign({},D,c);if(/^sk-ant-/.test(o.key||''))o.key='';if(o.key){if(/^sk-/.test(o.key)&&!o.keyO)o.keyO=o.key;else if(!o.keyG)o.keyG=o.key}o.key='';['keyG','keyO','key1','key2'].forEach(function(k){o[k]=String(o[k]||'');if(/^sk-ant-/.test(o[k]))o[k]=''});if(!o.key1&&!o.key2){o.key1=o.keyG;o.key2=o.keyO}o.keyG=o.keyO='';if(!o.key1&&o.key2){o.key1=o.key2;o.key2=''}if(c.tv!==4){o.theme='bday';o.accent='party';o.tv=4}return o}
@@ -638,6 +639,7 @@ function fillVoices(){
 function speak(text){
   return new Promise(function(res){
     if(vm)vcapSet(String(text).replace(/[*_#`>]/g,''));
+    bgNote(text);
     if((!cfg.voiceOn&&!vm)||!window.speechSynthesis){res();return}
     try{
       speechSynthesis.cancel();
@@ -652,8 +654,11 @@ function speak(text){
     }catch(e){res()}
   });
 }
+function bgQuiet(){return !!cfg.bgOff&&document.hidden}
+function bgNote(t){try{if(!document.hidden||!('Notification' in window)||Notification.permission!=='granted')return;var m=String(t).replace(/[*_#`>]/g,'').slice(0,300),o={body:m,icon:'icon-192.png',tag:'jarvis-reply',renotify:true};
+  if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(function(r){r.showNotification('Jarvis',o)}).catch(function(){new Notification('Jarvis',o)});else new Notification('Jarvis',o)}catch(e){}}
 function listen(){
-  if(busy)return;
+  if(busy||bgQuiet())return;
   if(!SR){st.textContent='Voice input isn’t supported in this browser. Please type.';return}
   if(rec){try{rec.stop()}catch(e){}return}
   if(window.speechSynthesis)speechSynthesis.cancel();
@@ -1502,7 +1507,9 @@ if(window.speechSynthesis){speechSynthesis.onvoiceschanged=fillVoices;speechSynt
 applyTheme();pill();empty();restoreChat();if(!cfg.toured){cfg.toured=true;save();setTimeout(openTour,900)}
 liveUi();hud();setInterval(hud,15000);
 setInterval(saveChat,3000);setInterval(tick,1000);
-document.addEventListener('visibilitychange',function(){saveChat();if(!document.hidden){tick();startWake()}else stopWake()});
+document.addEventListener('visibilitychange',function(){saveChat();
+  if(document.hidden){stopWake();if(cfg.bgOff){killRec();if(!busy)setState('','Tap the orb to speak')}}
+  else{tick();if(cfg.bgOff&&!busy&&!rec&&auto()&&!blocked&&!$('settings').classList.contains('open'))setTimeout(listen,400);else startWake()}});
 window.addEventListener('pagehide',saveChat);
 instUi();startWake();
 if(cfg.weather&&(cfg.lat!=null||cfg.city.trim()))getWx().then(hud);
