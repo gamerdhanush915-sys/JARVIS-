@@ -526,17 +526,17 @@ html[data-theme="bday"] #sparks i:nth-child(4n){background:#8dff9a}
     </div>
 
     <div class="card"><h3>TV control</h3>
-      <div class="row"><span>Control my TV<small>Android TV / Google TV · say “TV volume up”</small></span><label class="sw"><input type="checkbox" data-k="tvOn"><i></i></label></div>
+      <div class="row"><span>Control my TV<small>Android TV, Google TV or Samsung · say “TV volume up”</small></span><label class="sw"><input type="checkbox" data-k="tvOn"><i></i></label></div>
       <label>Bridge address<input type="text" data-k="tvurl" placeholder="http://127.0.0.1:8765" autocomplete="off" autocapitalize="off"></label>
       <div class="btns"><button type="button" class="btn" id="tvtest">Test TV</button><button type="button" class="btn" id="tvhow">Setup guide</button></div>
       <div id="tvmsg" style="font-size:13px;min-height:16px"></div>
       <div id="tvguide" class="note" style="display:none">
         <b>One-time setup (about 10 minutes)</b><br>
         1. Install <b>Termux</b> from F-Droid.<br>
-        2. In Termux: <code>pkg install python python-cryptography</code>, then <code>pip install androidtvremote2</code>.<br>
+        2. In Termux: <code>pkg install python python-cryptography</code>, then <code>pip install androidtvremote2</code> (Android TV / Google TV) or <code>pip install samsungtvws</code> (Samsung).<br>
         3. Copy <code>jarvis_tv_bridge.py</code> to your phone, then in Termux run <code>termux-setup-storage</code> and <code>cp ~/storage/downloads/jarvis_tv_bridge.py ~</code>.<br>
         4. On the TV open Settings → Network to find its IP address (like 192.168.1.50).<br>
-        5. Run <code>python jarvis_tv_bridge.py 192.168.1.50</code>. Type the code shown on the TV once.<br>
+        5. Run <code>python jarvis_tv_bridge.py 192.168.1.50</code>. It finds your TV brand by itself. Android TV: type the code shown on the TV once. Samsung: choose Allow when the TV asks.<br>
         6. Keep Termux running, turn on <b>Control my TV</b> here, and tap <b>Test TV</b>.<br>
         If Chrome asks to allow local network access, tap Allow.
       </div>
