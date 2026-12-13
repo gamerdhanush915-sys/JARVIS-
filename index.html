@@ -504,6 +504,11 @@ html[data-theme="bday"] #sparks i:nth-child(4n){background:#8dff9a}
       <p class="note">Video generation isn’t available on free services, so Jarvis can’t make videos yet.</p>
     </div>
 
+    <div class="card" id="nwcard" style="display:none"><h3>Hey Jarvis in background (app)</h3>
+      <div class="row"><span>Listen with the screen off<small>Turn off to stop the microphone in the background</small></span><label class="sw"><input type="checkbox" id="nwake"><i></i></label></div>
+      <div id="nwmsg" style="font-size:13px;color:var(--mute);min-height:16px"></div>
+    </div>
+
     <div class="card"><h3>Phone actions</h3>
       <div class="row"><span>Voice actions<small>WhatsApp, calls, YouTube, Spotify, maps, torch, battery</small></span><label class="sw"><input type="checkbox" data-k="actOn"><i></i></label></div>
       <label>Default country code<input type="text" data-k="cc" placeholder="91" inputmode="numeric" autocomplete="off"></label>
@@ -1423,7 +1428,15 @@ $('tvtest').onclick=async function(){
 };
 $('tvhow').onclick=function(){var g=$('tvguide');g.style.display=g.style.display==='none'?'block':'none'};
 
+window.jarvisWake=function(t){try{t=String(t||'').trim();if(t){ask(t)}else{var b=document.getElementById('vopen');if(b)b.click()}}catch(e){}};
+(function(){
+  var N=window.JarvisNative;if(!N||!N.wakeState)return;
+  function ui(){var on=N.wakeState()==='on';$('nwake').checked=on;$('nwmsg').textContent=on?'Microphone is listening for “Hey Jarvis” in the background.':'Background microphone is off.'}
+  $('nwcard').style.display='';ui();window.__nwUi=ui;
+  $('nwake').onchange=function(){N.setWake(this.checked);setTimeout(ui,900);setTimeout(ui,2500)};
+})();
 function openSet(){
+  if(window.__nwUi)window.__nwUi();
   bdayUi();
   snavInit();keyUi();
   syncK();
